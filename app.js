@@ -7,25 +7,27 @@
   /* القطع بترسم SVG مش بخط يونيكود: جليف البيدق \u265F على الآيفون بيتحول لإيموجي أسود
      وبيتجاهل لون الـCSS، فكانت كل البيادق بتبان سودة. */
   var PIECE_SVG = {
-    p: '<circle class="s" cx="50" cy="29" r="13"/>' +
-       '<path class="s" d="M39 44h22c0 8-3 13-5 19-2 6-2 11-1 15H45c1-4 1-9-1-15-2-6-5-11-5-19z"/>' +
-       '<path class="s" d="M30 82h40a6 6 0 0 1 0 10H30a6 6 0 0 1 0-10z"/>',
-    r: '<path class="s" d="M25 20h11v9h9v-9h10v9h9v-9h11v20l-6 7v26h6v9H25v-9h6V47l-6-7z"/>',
-    n: '<path class="s" d="M30 88V70c0-10 4-18 10-24-6-2-12-4-14-10-2-6 4-12 12-12l6-8 8 10c10 6 16 20 16 36v26z"/>' +
-       '<circle class="s" cx="41" cy="33" r="3"/>',
-    b: '<circle class="s" cx="50" cy="15" r="6"/>' +
-       '<path class="s" d="M50 24c8 9 19 19 19 31 0 10-8 16-19 16s-19-6-19-16c0-12 11-22 19-31z"/>' +
-       '<path class="s" d="M32 73h36a5 5 0 0 1 0 9H32a5 5 0 0 1 0-9z"/>' +
-       '<path class="s" d="M27 82h46a6 6 0 0 1 0 10H27a6 6 0 0 1 0-10z"/>',
-    q: '<circle class="s" cx="26" cy="28" r="5"/><circle class="s" cx="38" cy="20" r="5"/>' +
-       '<circle class="s" cx="50" cy="14" r="5"/><circle class="s" cx="62" cy="20" r="5"/>' +
-       '<circle class="s" cx="74" cy="28" r="5"/>' +
-       '<path class="s" d="M22 36l4-6 6 14 6-22 6 22 6-28 6 28 6-22 6 22 6-14 4 6-6 34H28z"/>' +
-       '<path class="s" d="M28 68h44a6 6 0 0 1 0 10H28a6 6 0 0 1 0-10z"/>' +
-       '<path class="s" d="M25 80h50a5 5 0 0 1 0 8H25a5 5 0 0 1 0-8z"/>',
-    k: '<path class="s" d="M46 8h8v8h8v8h-8v8h-8v-8h-8v-8h8z"/>' +
-       '<path class="s" d="M50 33c14 0 22 7 22 15l-4 25H32l-4-25c0-8 8-15 22-15z"/>' +
-       '<path class="s" d="M27 73h46a6 6 0 0 1 0 10H27a6 6 0 0 1 0-10z"/>'
+    p: '<circle class="s" cx="50" cy="29" r="11"/>' +
+       '<path class="s" d="M44 40h12c0 6 3 11 6 16 3 5 6 9 8 12H30c2-3 5-7 8-12 3-5 6-10 6-16z"/>' +
+       '<path class="s" d="M27 76h46c3 0 6 2 6 6s-3 6-6 6H27c-3 0-6-2-6-6s3-6 6-6z"/>',
+    r: '<path class="s" d="M27 20h10v8h9v-8h8v8h9v-8h10v18l-4 6v24h5v10H26V70h5V46l-4-6z"/>' +
+       '<path class="d" d="M31 62h38"/>',
+    n: '<path class="s" d="M31 88V64c0-9 4-17 10-22-6-1-11-4-13-9-1-5 3-9 9-9l7-8 9 12c9 7 13 19 13 32v30z"/>' +
+       '<circle class="s" cx="41" cy="30" r="3"/>',
+    b: '<circle class="s" cx="50" cy="16" r="6"/>' +
+       '<path class="s" d="M50 24c9 10 18 20 18 30 0 9-8 15-18 15s-18-6-18-15c0-10 9-20 18-30z"/>' +
+       '<path class="d" d="M58 38l10 8"/>' +
+       '<path class="s" d="M28 78h44c3 0 5 2 5 5s-2 5-5 5H28c-3 0-5-2-5-5s2-5 5-5z"/>',
+    q: '<circle class="s" cx="24" cy="26" r="5.5"/><circle class="s" cx="37" cy="17" r="5.5"/>' +
+       '<circle class="s" cx="50" cy="13" r="5.5"/><circle class="s" cx="63" cy="17" r="5.5"/>' +
+       '<circle class="s" cx="76" cy="26" r="5.5"/>' +
+       '<path class="s" d="M22 33l6-5 5 13 5-20 5 20 6-26 6 26 5-20 5 20 5-13 6 5-6 30H28z"/>' +
+       '<path class="s" d="M27 66h46c3 0 6 2 6 6s-3 6-6 6H27c-3 0-6-2-6-6s3-6 6-6z"/>' +
+       '<path class="s" d="M24 78h52c3 0 5 2 5 5s-2 5-5 5H24c-3 0-5-2-5-5s2-5 5-5z"/>',
+    k: '<path class="s" d="M45 7h10v9h9v9H55v9H45v-9H36v-9h9z"/>' +
+       '<path class="s" d="M50 36c13 0 21 7 21 15l-3 18H32l-3-18c0-8 8-15 21-15z"/>' +
+       '<path class="s" d="M27 70h46c3 0 6 2 6 6s-3 6-6 6H27c-3 0-6-2-6-6s3-6 6-6z"/>' +
+       '<path class="s" d="M24 82h52c3 0 5 2 5 5s-2 5-5 5H24c-3 0-5-2-5-5s2-5 5-5z"/>'
   };
 
   function pieceHTML(t, c) {
@@ -741,12 +743,12 @@
     for (p = 0; p < n; p++) {
       if (p % 2 === 0) {
         var num = document.createElement('div');
-        num.className = 'num';
+        num.className = 'num' + ((p / 2) % 2 === 1 ? ' alt' : '');
         num.textContent = (p / 2 + 1) + '.';
         listEl.appendChild(num);
       }
       cell = document.createElement('div');
-      cell.className = 'mv';
+      cell.className = 'mv' + (p % 4 >= 2 ? ' alt' : '');
       cell.textContent = moves[p].san;
       cell.setAttribute('data-ply', String(p));
       cell.addEventListener('click', function () {
@@ -789,7 +791,7 @@
           var s = document.createElement('i');
           s.className = 'mvsym ' + c.name;
           s.textContent = c.sym;
-          cells[k].appendChild(s);
+          cells[k].insertBefore(s, cells[k].firstChild);
         }
       }
       paint();
