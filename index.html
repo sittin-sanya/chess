@@ -11,7 +11,7 @@
 :root{
   --bg:#0f131b; --card:#181d28; --card2:#1f2634; --line:#2b3444;
   --txt:#e9edf5; --dim:#95a1b6; --acc:#f5b942; --good:#3fbf7f; --bad:#e2564d;
-  --light:#e7ddc7; --dark:#6f7f68;
+  --light:#eeeed2; --dark:#769656;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0}
@@ -83,8 +83,11 @@ button.small{font-size:14px; padding:8px 12px; width:auto; border-radius:10px}
 .sq.pick{cursor:pointer}
 .sq .pc{position:relative; z-index:2; pointer-events:none; width:88%; height:88%; display:block; transition:transform .08s}
 .pc .s{stroke-linejoin:round; stroke-linecap:round}
-.pc.w .s{fill:#ffffff; stroke:#20242b; stroke-width:3.6}
-.pc.b .s{fill:#2b303a; stroke:#f2f5fa; stroke-width:2.4}
+.pc .d{fill:none; stroke-width:3; stroke-linecap:round; opacity:.5}
+.pc.w .s{fill:#f7f7f7; stroke:#3b3b3b; stroke-width:3.4}
+.pc.b .s{fill:#3b3b3b; stroke:#e8e8e8; stroke-width:2.6}
+.pc.w .d{stroke:#3b3b3b}
+.pc.b .d{stroke:#e8e8e8}
 .promo button .pc{width:46px; height:46px}
 .sq.sel{box-shadow:inset 0 0 0 3px var(--acc)}
 .sq.mv::after{
@@ -204,17 +207,18 @@ button.small{font-size:14px; padding:8px 12px; width:auto; border-radius:10px}
 .navrow{display:flex; gap:6px; margin-top:4px}
 .navrow button{flex:1; font-family:inherit; font-size:13.5px; font-weight:700; padding:12px 2px; border-radius:12px; border:1px solid var(--line); background:var(--card2); color:var(--txt); cursor:pointer}
 .navrow button:disabled{opacity:.35}
-.movelist{direction:ltr; display:grid; grid-template-columns:auto 1fr 1fr; gap:2px 4px; max-height:200px; overflow-y:auto; margin-top:10px; padding:6px; background:var(--card2); border:1px solid var(--line); border-radius:12px}
-.movelist .num{color:var(--dim); font-size:13px; padding:7px 4px; text-align:right; font-variant-numeric:tabular-nums}
-.movelist .mv{font-size:14.5px; padding:7px 8px; border-radius:8px; cursor:pointer; text-align:left; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid transparent; display:flex; align-items:center; gap:5px}
+.movelist{direction:ltr; display:grid; grid-template-columns:34px 1fr 1fr; gap:0; max-height:240px; overflow-y:auto; margin-top:10px; padding:0; background:#262421; border:1px solid var(--line); border-radius:10px}
+.movelist .num{color:#9e9e9e; font-size:13px; padding:7px 8px; text-align:right; font-variant-numeric:tabular-nums; font-weight:600}
+.movelist .num.alt, .movelist .mv.alt{background:rgba(255,255,255,.035)}
+.movelist .mv{font-size:15px; padding:6px 8px; border-radius:0; cursor:pointer; text-align:left; font-weight:600; border:0; display:flex; align-items:center; gap:6px; color:#f0f0f0}
 .movelist .mv.blunder{color:#ff8b7d}
 .movelist .mv.mistake{color:#ffb98a}
 .movelist .mv.inaccuracy{color:#f7c631}
 .movelist .mv.brilliant{color:#4ee0c4}
 .movelist .mv.great{color:#9dbde0}
 .movelist .mv.best{color:#a6d472}
-.movelist .mv.flag{border-color:rgba(226,86,77,.65); color:#f3a09a}
-.movelist .mv.cur{background:var(--acc); color:#161a22; font-weight:700; border-color:var(--acc)}
+.movelist .mv.flag{box-shadow:inset 0 0 0 1px rgba(250,65,45,.6)}
+.movelist .mv.cur{background:#4a4844; color:#fff; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
 .jumphint{font-size:13px; color:var(--acc); margin-top:8px; border-top:1px solid var(--line); padding-top:8px; text-align:center; font-weight:600}
 footer{max-width:520px; margin:0 auto; padding:0 14px; color:var(--dim); font-size:12.5px; text-align:center}
 [hidden]{display:none !important}
