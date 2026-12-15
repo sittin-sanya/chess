@@ -432,6 +432,14 @@
     var pos = data.pos, moves = data.moves, n = moves.length;
     if (!n) { err('المباراة فاضية'); return; }
 
+    /* العارض الأول — يشتغل قبل ما التحليل يخلص */
+    var out0 = $('#reviewOut');
+    out0.innerHTML = '';
+    out0.appendChild(buildViewer(data, my, info));
+    var bodyEl = document.createElement('div');
+    bodyEl.id = 'reviewBody';
+    out0.appendChild(bodyEl);
+
     setStatus('بجهز المحرك…', 0, true);
     await engine.init();
     if (engine.broken) { setStatus('', 0, false); err('المحرك مشتغلش على المتصفح ده'); return; }
@@ -493,6 +501,113 @@
     renderReview({ flags: flags, best: best, my: my, info: info, n: n, stopped: stopFlag });
   }
 
+
+  /* ---------------- عارض المباراة الكاملة ---------------- */
+  var V = null;
+
+  function jumpToPly(p) {
+    if (!V) return;
+    V.set(p);
+    try { V.card.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    catch (e) { V.card.scrollIntoView(); }
+  }
+
+  function buildViewer(data, my, info) {
+    var pos = data.pos, moves = data.moves, n = moves.length;
+    var sideA = (my === 'w') ? 'الأبيض' : 'الأسود';
+    var card = document.createElement('div');
+    card.className = 'card viewer';
+    card.innerHTML =
+      '<h2>المباراة كاملة</h2>' +
+      '<div class="sideBadge ' + my + '"><span class="dot"></span>انت لعبت بـ' + sideA + ' — والبورد من ناحيتك</div>' +
+      (info ? '<div class="vsub">ضد ' + info.opp + (info.oppRating ? ' (' + info.oppRating + ')' : '') + ' · ' + info.tc + ' · ' + info.when + '</div>' : '') +
+      '<div class="boardwrap"><div class="board" id="vBoard"></div></div>' +
+      '<div class="posline" id="vPos"></div>' +
+      '<input id="vScrub" class="scrub" type="range" min="0" max="' + n + '" value="0" step="1" />' +
+      '<div class="navrow">' +
+        '<button id="vFirst" type="button">⏮ أول</button>' +
+        '<button id="vPrev" type="button">◀ اللي قبل</button>' +
+        '<button id="vNext" type="button">اللي بعد ▶</button>' +
+        '<button id="vLast" type="button">آخر ⏭</button>' +
+      '</div>' +
+      '<div class="movelist" id="vList"></div>' +
+      '<p class="hint" style="margin-top:8px">دوس على أي نقلة في اللستة تنقلك ليها.</p>';
+
+    var board = new A.BoardView(card.querySelector('#vBoard'), { flip: my === 'b' });
+    var listEl = card.querySelector('#vList');
+    var posEl = card.querySelector('#vPos');
+    var scrub = card.querySelector('#vScrub');
+    var bFirst = card.querySelector('#vFirst'), bPrev = card.querySelector('#vPrev');
+    var bNext = card.querySelector('#vNext'), bLast = card.querySelector('#vLast');
+    var cells = [], flags = {}, idx = 0, p, cell;
+
+    for (p = 0; p < n; p++) {
+      if (p % 2 === 0) {
+        var num = document.createElement('div');
+        num.className = 'num';
+        num.textContent = (p / 2 + 1) + '.';
+        listEl.appendChild(num);
+      }
+      cell = document.createElement('div');
+      cell.className = 'mv';
+      cell.textContent = moves[p].san;
+      cell.setAttribute('data-ply', String(p));
+      cell.addEventListener('click', function () {
+        setIdx((+this.getAttribute('data-ply')) + 1);
+      });
+      listEl.appendChild(cell);
+      cells.push(cell);
+    }
+
+    function marksFor(i) {
+      if (i <= 0) return {};
+      var mv = moves[i - 1], m = {};
+      m[mv.from] = 'last';
+      if (mv.to !== mv.from) m[mv.to] = 'last';
+      return m;
+    }
+
+    function paint() {
+      for (var k = 0; k < cells.length; k++) {
+        cells[k].classList.toggle('cur', k === idx - 1);
+        cells[k].classList.toggle('flag', !!flags[k]);
+      }
+      if (cells[idx - 1]) { try { cells[idx - 1].scrollIntoView({ block: 'nearest' }); } catch (e) {} }
+    }
+
+    function setIdx(i) {
+      i = Math.max(0, Math.min(n, i));
+      idx = i;
+      board.set(pos[i], marksFor(i));
+      scrub.value = String(i);
+      var txt;
+      if (i === 0) {
+        txt = 'بداية المباراة · الدور على ' + ((pos[0].split(' ')[1] === 'w') ? 'الأبيض' : 'الأسود');
+      } else {
+        var mv = moves[i - 1];
+        txt = 'النقلة ' + (Math.floor((i - 1) / 2) + 1) + ' · ' + mv.san + ' · (' + i + ' من ' + n + ')';
+      }
+      posEl.textContent = txt;
+      bFirst.disabled = bPrev.disabled = (i === 0);
+      bNext.disabled = bLast.disabled = (i === n);
+      paint();
+    }
+
+    bFirst.onclick = function () { setIdx(0); };
+    bPrev.onclick = function () { setIdx(idx - 1); };
+    bNext.onclick = function () { setIdx(idx + 1); };
+    bLast.onclick = function () { setIdx(n); };
+    scrub.oninput = function () { setIdx(+scrub.value); };
+
+    V = {
+      card: card, n: n, set: setIdx,
+      current: function () { return idx; },
+      flag: function (ply) { flags[ply] = 1; paint(); }
+    };
+    setIdx(0);
+    return card;
+  }
+
   function markOf(uci) {
     if (!uci) return {};
     return { a: uci.slice(0, 2), b: uci.slice(2, 4) };
@@ -516,7 +631,8 @@
         'خسرت حوالي ' + (Math.max(0, f.loss) / 100).toFixed(1) + ' بيدق من وضعك.' +
         (f.bestSan ? ' الأحسن كان <b>' + f.bestSan + '</b>.' : '') +
         (f.punishLine && f.punishLine.length ? ' أقوى رد للخصم: <b>' + f.punishLine.slice(0, 3).join(' ') + '</b>.' : '') +
-      '</div>';
+      '</div>' +
+      '<div class="jumphint">دوس هنا تشوف النقلة دي على بورد المباراة ▶</div>';
     var marks = {};
     var pl = markOf(f.from + f.to);
     marks[pl.a] = 'bad'; marks[pl.b] = 'bad';
@@ -525,6 +641,8 @@
     if (bs.b && bs.b !== pl.b) marks[bs.b] = 'best';
     var bv = new A.BoardView(card.querySelector('#mb' + idx), { flip: my === 'b' });
     bv.set(f.fenBefore, marks);
+    card.style.cursor = 'pointer';
+    card.onclick = function () { jumpToPly(f.ply + 1); };
     return card;
   }
 
@@ -539,11 +657,13 @@
     marks[m.a] = 'best'; marks[m.b] = 'best';
     var bv = new A.BoardView(card.querySelector('#gbest'), { flip: my === 'b' });
     bv.set(b.fen, marks);
+    card.style.cursor = 'pointer';
+    card.onclick = function () { jumpToPly(b.ply + 1); };
     return card;
   }
 
   function renderReview(r) {
-    var out = $('#reviewOut');
+    var out = $('#reviewBody') || $('#reviewOut');
     out.innerHTML = '';
     var blunders = r.flags.filter(function (f) { return f.loss >= 300; }).length;
     var mistakes = r.flags.filter(function (f) { return f.loss >= 150 && f.loss < 300; }).length;
@@ -560,6 +680,8 @@
       '</div>' +
       (r.stopped ? '<p class="hint">التحليل وقف قبل الآخر.</p>' : '');
     out.appendChild(head);
+
+    if (V) { for (var z = 0; z < r.flags.length; z++) V.flag(r.flags[z].ply); }
 
     var shown = r.flags.slice(0, 5);
     if (!shown.length) {
