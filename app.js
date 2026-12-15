@@ -4,7 +4,35 @@
 
   var $ = function (s) { return document.querySelector(s); };
 
-  var GLYPH = { k: '\u265A', q: '\u265B', r: '\u265C', b: '\u265D', n: '\u265E', p: '\u265F' };
+  /* القطع بترسم SVG مش بخط يونيكود: جليف البيدق \u265F على الآيفون بيتحول لإيموجي أسود
+     وبيتجاهل لون الـCSS، فكانت كل البيادق بتبان سودة. */
+  var PIECE_SVG = {
+    p: '<circle class="s" cx="50" cy="29" r="13"/>' +
+       '<path class="s" d="M39 44h22c0 8-3 13-5 19-2 6-2 11-1 15H45c1-4 1-9-1-15-2-6-5-11-5-19z"/>' +
+       '<path class="s" d="M30 82h40a6 6 0 0 1 0 10H30a6 6 0 0 1 0-10z"/>',
+    r: '<path class="s" d="M25 20h11v9h9v-9h10v9h9v-9h11v20l-6 7v26h6v9H25v-9h6V47l-6-7z"/>',
+    n: '<path class="s" d="M30 88V70c0-10 4-18 10-24-6-2-12-4-14-10-2-6 4-12 12-12l6-8 8 10c10 6 16 20 16 36v26z"/>' +
+       '<circle class="s" cx="41" cy="33" r="3"/>',
+    b: '<circle class="s" cx="50" cy="15" r="6"/>' +
+       '<path class="s" d="M50 24c8 9 19 19 19 31 0 10-8 16-19 16s-19-6-19-16c0-12 11-22 19-31z"/>' +
+       '<path class="s" d="M32 73h36a5 5 0 0 1 0 9H32a5 5 0 0 1 0-9z"/>' +
+       '<path class="s" d="M27 82h46a6 6 0 0 1 0 10H27a6 6 0 0 1 0-10z"/>',
+    q: '<circle class="s" cx="26" cy="28" r="5"/><circle class="s" cx="38" cy="20" r="5"/>' +
+       '<circle class="s" cx="50" cy="14" r="5"/><circle class="s" cx="62" cy="20" r="5"/>' +
+       '<circle class="s" cx="74" cy="28" r="5"/>' +
+       '<path class="s" d="M22 36l4-6 6 14 6-22 6 22 6-28 6 28 6-22 6 22 6-14 4 6-6 34H28z"/>' +
+       '<path class="s" d="M28 68h44a6 6 0 0 1 0 10H28a6 6 0 0 1 0-10z"/>' +
+       '<path class="s" d="M25 80h50a5 5 0 0 1 0 8H25a5 5 0 0 1 0-8z"/>',
+    k: '<path class="s" d="M46 8h8v8h8v8h-8v8h-8v-8h-8v-8h8z"/>' +
+       '<path class="s" d="M50 33c14 0 22 7 22 15l-4 25H32l-4-25c0-8 8-15 22-15z"/>' +
+       '<path class="s" d="M27 73h46a6 6 0 0 1 0 10H27a6 6 0 0 1 0-10z"/>'
+  };
+
+  function pieceHTML(t, c) {
+    var body = PIECE_SVG[t];
+    if (!body) return '';
+    return '<svg class="pc ' + c + '" viewBox="0 0 100 100" aria-hidden="true">' + body + '</svg>';
+  }
   var PIECE_AR = { k: 'ملك', q: 'وزير', r: 'رخ', b: 'فيل', n: 'حصان', p: 'بيدق' };
 
   function fenBoard(fen) {
@@ -69,7 +97,7 @@
         if (checkSq === sq) cls += ' chk';
         if (this.onTap) cls += ' pick';
         html += '<div class="' + cls + '" data-sq="' + sq + '">';
-        if (p) html += '<span class="pc ' + p.c + '">' + GLYPH[p.t] + '</span>';
+        if (p) html += pieceHTML(p.t, p.c);
         html += '</div>';
       }
     }
@@ -122,7 +150,7 @@
     d.className = 'promo';
     ['q', 'r', 'b', 'n'].forEach(function (t) {
       var b = document.createElement('button');
-      b.innerHTML = '<span class="pc w" style="font-size:30px">' + GLYPH[t] + '</span>';
+      b.innerHTML = pieceHTML(t, 'w');
       b.onclick = function () { d.remove(); cb(t); };
       d.appendChild(b);
     });
@@ -295,7 +323,7 @@
 
   /* exports for later chunks */
   window.__chessapp = {
-    $: $, GLYPH: GLYPH, PIECE_AR: PIECE_AR, fenBoard: fenBoard, sqName: sqName,
+    $: $, pieceHTML: pieceHTML, PIECE_AR: PIECE_AR, fenBoard: fenBoard, sqName: sqName,
     BoardView: BoardView, makeInput: makeInput, askPromo: askPromo,
     Engine: Engine, engine: engine, parseSearch: parseSearch, evalWhite: evalWhite,
     sanOf: sanOf, fmtEval: fmtEval, pad: pad
@@ -307,9 +335,9 @@
   'use strict';
   var A = window.__chessapp, $ = A.$, engine = A.engine;
 
-  var QDEPTH = 12, QMS = 350;      /* المسح السريع */
+  var QDEPTH = 15, QMS = 5000;     /* المسح السريع: عمق ثابت عشان التقييم يبقى ثابت */
   var RDEPTH = 17, RMS = 2500;     /* تدقيق أكبر الأخطاء */
-  var THRESH = 70;                 /* أقل خسارة تتحسب غلطة (سنتي بيدق) */
+  var THRESH = 120;                /* أقل خسارة تتحسب غلطة (سنتي بيدق) */
 
   var games = [], me = '', stopFlag = false;
 
@@ -430,6 +458,140 @@
     return { t: 'مش دقيقة', c: 'm' };
   }
 
+  /* ---------------- تصنيف النقلات زي chess.com ---------------- */
+  var CLASSES = {
+    brilliant:  { sym: '!!', ar: 'عبقرية',     c: 'brilliant' },
+    great:      { sym: '!',  ar: 'عظيمة',      c: 'great' },
+    best:       { sym: '★',  ar: 'أحسن نقلة',  c: 'best' },
+    excellent:  { sym: '',   ar: 'ممتازة',      c: 'excellent' },
+    good:       { sym: '',   ar: 'كويسة',       c: 'good' },
+    inaccuracy: { sym: '?!', ar: 'مش دقيقة',    c: 'inaccuracy' },
+    mistake:    { sym: '?',  ar: 'غلطة',        c: 'mistake' },
+    blunder:    { sym: '??', ar: 'غلطة كبيرة',  c: 'blunder' }
+  };
+  var CLS_ORDER = ['brilliant', 'great', 'best', 'excellent', 'good', 'inaccuracy', 'mistake', 'blunder'];
+  var VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
+
+  /* نسبة كسب من التقييم (سنتي بيدق) — نفس منحنى chess.com */
+  function winPct(cp) {
+    if (cp === null || cp === undefined) return 50;
+    if (cp >= 9000) return 100;
+    if (cp <= -9000) return 0;
+    return 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1);
+  }
+
+  /* دقة النقلة: نسبة الفرص اللي فضلتلك بعد النقلة (تقريب لفكرة chess.com) */
+  function moveAcc(wb, wa) {
+    var avail = Math.max(3, wb);
+    var lost = Math.max(0, wb - wa);
+    return Math.max(0, Math.min(100, 100 * (1 - lost / avail)));
+  }
+
+  /* تقييم تبادل بسيط على مربع: قد إيه الخصم يكسب مادة لو خد القطعة دي */
+  function seeRec(g, sq, depth) {
+    if (depth > 3) return 0;
+    var caps = g.moves({ verbose: true }).filter(function (m) { return m.to === sq; });
+    if (!caps.length) return 0;
+    caps.sort(function (a, b) { return (VAL[a.piece] || 0) - (VAL[b.piece] || 0); });
+    var c = caps[0];
+    var gain = VAL[c.captured] || 0;
+    var g2 = new Chess(g.fen());
+    try { g2.move({ from: c.from, to: c.to, promotion: c.promotion }); } catch (e) { return gain; }
+    var back = seeRec(g2, sq, depth + 1);
+    return Math.max(0, gain - back);
+  }
+
+  function seeOn(fen, sq) {
+    try { return seeRec(new Chess(fen), sq, 0); } catch (e) { return 0; }
+  }
+
+  /* تضحية حقيقية: الخصم يكسب مادة لو خد القطعة */
+  function looksLikeSac(fenAfter, mv) {
+    if ((VAL[mv.piece] || 0) < 3 && !mv.promotion) return false;
+    return seeOn(fenAfter, mv.to) >= 150;
+  }
+
+  function buildReview(data, evals, my) {
+    var moves = data.moves, pos = data.pos, n = moves.length;
+    var cls = [], i;
+    for (i = 0; i < n; i++) {
+      var mv = moves[i], e0 = evals[i], e1 = evals[i + 1];
+      var white = (mv.color === 'w');
+      if (!e0 || !e1) { cls.push({ name: 'good', sym: '', loss: 0, wb: 50, wa: 50, acc: 100 }); continue; }
+      var before = white ? e0.w : -e0.w;
+      var after = white ? e1.w : -e1.w;
+      var loss = Math.max(0, before - after);
+      var bestUci = e0.res && e0.res.best;
+      var isBest = !!(bestUci && bestUci.slice(0, 4) === (mv.from + mv.to));
+      var name;
+      if (isBest) name = 'best';
+      else if (loss <= 30) name = 'excellent';
+      else if (loss <= 70) name = 'good';
+      else if (loss <= 130) name = 'inaccuracy';
+      else if (loss <= 250) name = 'mistake';
+      else name = 'blunder';
+      if (name === 'best' || name === 'excellent') {
+        if (after >= 40 && looksLikeSac(pos[i + 1], mv)) name = 'brilliant';
+        else if (!isBest && ((VAL[mv.captured] || 0) >= 3 || mv.promotion)) name = 'great';
+      }
+      var wb = winPct(before);
+      var wa = winPct(after);
+      cls.push({ name: name, sym: CLASSES[name].sym, loss: loss, wb: wb, wa: wa, acc: moveAcc(wb, wa) });
+    }
+    function accOf(side) {
+      var sum = 0, wsum = 0, i2;
+      for (i2 = 0; i2 < cls.length; i2++) {
+        if (moves[i2].color !== side) continue;
+        var w = 1 + (100 - cls[i2].acc) / 12;   /* الغلطات توزن أكتر */
+        sum += cls[i2].acc * w; wsum += w;
+      }
+      return wsum ? (sum / wsum) : 100;
+    }
+    function countsOf(side) {
+      var o = {}, i3;
+      for (i3 = 0; i3 < cls.length; i3++) {
+        if (moves[i3].color !== side) continue;
+        o[cls[i3].name] = (o[cls[i3].name] || 0) + 1;
+      }
+      return o;
+    }
+    return {
+      cls: cls, my: my,
+      acc: { w: accOf('w'), b: accOf('b') },
+      counts: { w: countsOf('w'), b: countsOf('b') },
+      evals: evals
+    };
+  }
+
+  function drawGraph(canvas, evals) {
+    var w = canvas.clientWidth || 300, h = 62;
+    var dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+    canvas.style.height = h + 'px';
+    var ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var n = evals.length - 1;
+    if (n < 1) return;
+    ctx.fillStyle = '#eef1f6';
+    ctx.fillRect(0, 0, w, h);
+    var pts = [], i;
+    for (i = 0; i <= n; i++) {
+      var p = winPct(evals[i] ? evals[i].w : 0);
+      pts.push([(i / n) * w, h - (p / 100) * h]);
+    }
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    for (i = 0; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+    ctx.lineTo(w, 0);
+    ctx.closePath();
+    ctx.fillStyle = '#2b3340';
+    ctx.fill();
+    ctx.beginPath();
+    for (i = 0; i < pts.length; i++) { if (i === 0) ctx.moveTo(pts[i][0], pts[i][1]); else ctx.lineTo(pts[i][0], pts[i][1]); }
+    ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 1; ctx.stroke();
+  }
+
   /* وضع انتهت فيه المباراة (مات أو تعادل) — المحرك بيسكت عليه، فبنحسبه لوحدنا */
   function terminalEval(fen) {
     try {
@@ -521,9 +683,14 @@
       f.bestSan = A.sanOf(f.fenBefore, r1.best);
       f.punishSan = A.sanOf(f.fenAfter, r2.best);
       f.punishLine = pvToSan(f.fenAfter, r2.pv || [], 4);
+      evals[f.ply] = { w: f.beforeW, res: r1 };
+      evals[f.ply + 1] = { w: f.afterW, res: r2 };
     }
+    setStatus('بدقق في التصنيف…', 96, true);
+    var review = buildReview(data, evals, my);
+    flags = flags.filter(function (f) { var c = review.cls[f.ply]; return c && c.loss >= 90; });
     setStatus('', 0, false);
-    renderReview({ flags: flags, best: best, my: my, info: info, n: n, stopped: stopFlag });
+    renderReview({ flags: flags, best: best, my: my, info: info, n: n, stopped: stopFlag, review: review });
   }
 
 
@@ -547,8 +714,9 @@
         '<button id="vBack" class="ghost small" type="button">كل المباريات</button></div>' +
       '<div class="sideBadge ' + my + '"><span class="dot"></span>انت لعبت ' + (my === 'w' ? 'بالأبيض' : 'بالأسود') + ' — والبورد من ناحيتك</div>' +
       (info ? '<div class="vsub">ضد ' + info.opp + (info.oppRating ? ' (' + info.oppRating + ')' : '') + ' · ' + info.tc + ' · ' + info.when + '</div>' : '') +
-      '<div class="boardwrap"><div class="board" id="vBoard"></div></div>' +
+      '<div class="boardrow"><div class="evalbar"><i id="vEvalFill"></i></div><div class="board" id="vBoard"></div></div>' +
       '<div class="posline" id="vPos"></div>' +
+      '<div class="evalline" id="vEval">التقييم: —</div>' +
       '<input id="vScrub" class="scrub" type="range" min="0" max="' + n + '" value="0" step="1" />' +
       '<div class="navrow">' +
         '<button id="vFirst" type="button">⏮ أول</button>' +
@@ -566,6 +734,9 @@
     var bFirst = card.querySelector('#vFirst'), bPrev = card.querySelector('#vPrev');
     var bNext = card.querySelector('#vNext'), bLast = card.querySelector('#vLast');
     var cells = [], flags = {}, idx = 0, p, cell;
+    var evalFill = card.querySelector('#vEvalFill');
+    var evalEl = card.querySelector('#vEval');
+    var evalsRef = null;
 
     for (p = 0; p < n; p++) {
       if (p % 2 === 0) {
@@ -593,6 +764,37 @@
       return m;
     }
 
+    function paintEval(i) {
+      if (!evalsRef) { evalFill.style.height = '50%'; evalEl.textContent = 'التقييم: —'; return; }
+      var e = evalsRef[i];
+      var w = e ? e.w : 0;
+      var pct = winPct(w);
+      evalFill.style.height = Math.max(3, Math.min(97, pct)) + '%';
+      var t;
+      if (w >= 9000) t = 'مات لصالح الأبيض';
+      else if (w <= -9000) t = 'مات لصالح الأسود';
+      else if (Math.abs(w) < 25) t = 'متعادل';
+      else t = (w > 0 ? '+' : '') + (w / 100).toFixed(1) + (w > 0 ? ' للأبيض' : ' للأسود');
+      evalEl.textContent = 'التقييم: ' + t;
+    }
+
+    function annotate(cls) {
+      for (var k = 0; k < cells.length; k++) {
+        var c = cls[k];
+        if (!c) continue;
+        cells[k].className = 'mv ' + c.name;
+        var old = cells[k].querySelector('.mvsym');
+        if (old) old.remove();
+        if (c.sym) {
+          var s = document.createElement('i');
+          s.className = 'mvsym ' + c.name;
+          s.textContent = c.sym;
+          cells[k].appendChild(s);
+        }
+      }
+      paint();
+    }
+
     function paint() {
       for (var k = 0; k < cells.length; k++) {
         cells[k].classList.toggle('cur', k === idx - 1);
@@ -614,6 +816,7 @@
         txt = 'النقلة ' + (Math.floor((i - 1) / 2) + 1) + ' · ' + mv.san + ' · (' + i + ' من ' + n + ')';
       }
       posEl.textContent = txt;
+      paintEval(i);
       bFirst.disabled = bPrev.disabled = (i === 0);
       bNext.disabled = bLast.disabled = (i === n);
       paint();
@@ -636,7 +839,9 @@
     V = {
       card: card, n: n, set: setIdx,
       current: function () { return idx; },
-      flag: function (ply) { flags[ply] = 1; paint(); }
+      flag: function (ply) { flags[ply] = 1; paint(); },
+      setEvals: function (list) { evalsRef = list; paintEval(idx); },
+      annotate: function (cls) { annotate(cls); }
     };
     setIdx(0);
     return card;
@@ -684,7 +889,7 @@
     var card = document.createElement('div');
     card.className = 'mist';
     card.innerHTML =
-      '<div class="top"><span class="n">أحسن نقلة لعبتها — النقلة ' + b.moveNo + '</span><span class="tag g">' + b.san + '</span></div>' +
+      '<div class="top"><span class="n">أحسن نقلة لعبتها — النقلة ' + b.moveNo + '</span><span class="tag g" dir="ltr">' + b.san + '</span></div>' +
       '<div class="boardwrap"><div class="board" id="gbest"></div></div>';
     var marks = {};
     var m = markOf(b.from + b.to);
@@ -700,32 +905,54 @@
     if (!V) return;
     var out = $('#reviewBody') || $('#reviewOut');
     out.innerHTML = '';
-    var blunders = r.flags.filter(function (f) { return f.loss >= 300; }).length;
-    var mistakes = r.flags.filter(function (f) { return f.loss >= 150 && f.loss < 300; }).length;
-    var inacc = r.flags.filter(function (f) { return f.loss >= 80 && f.loss < 150; }).length;
+    var rev = r.review || null;
+    var mineW = r.my === 'w';
 
     var head = document.createElement('div');
-    head.className = 'card';
-    head.innerHTML = '<h2>' + (r.info ? ('ضد ' + r.info.opp + ' · ' + r.info.tc + ' · ' + r.info.when) : 'مراجعة المباراة') + '</h2>' +
-      '<div class="summary">' +
-        '<span class="pill b">' + blunders + ' غلطة كبيرة</span>' +
-        '<span class="pill m">' + mistakes + ' غلطة</span>' +
-        '<span class="pill">' + inacc + ' مش دقيقة</span>' +
-        '<span class="pill">' + r.n + ' نقلة</span>' +
-      '</div>' +
-      (r.stopped ? '<p class="hint">التحليل وقف قبل الآخر.</p>' : '');
+    head.className = 'card rev';
+    var html = '<h2>مراجعة المباراة</h2>' +
+      (r.info ? '<div class="vsub">ضد ' + r.info.opp + ' · ' + r.info.tc + ' · ' + r.info.when + '</div>' : '');
+    if (rev) {
+      html += '<div class="accrow">' +
+          '<div class="accbox' + (mineW ? ' mine' : '') + '"><b>' + rev.acc.w.toFixed(1) + '</b><small>دقة الأبيض' + (mineW ? ' — انت' : '') + '</small></div>' +
+          '<div class="accbox' + (!mineW ? ' mine' : '') + '"><b>' + rev.acc.b.toFixed(1) + '</b><small>دقة الأسود' + (!mineW ? ' — انت' : '') + '</small></div>' +
+        '</div>' +
+        '<canvas id="evalGraph" class="evalgraph"></canvas>' +
+        '<div class="clsg"><div class="chd"><span>الأبيض</span><span></span><span>الأسود</span></div>';
+      CLS_ORDER.forEach(function (k) {
+        var cw = rev.counts.w[k] || 0, cb = rev.counts.b[k] || 0;
+        if (!cw && !cb) return;
+        html += '<div class="crow"><span class="cnt">' + cw + '</span>' +
+          '<span class="cname"><i class="mvsym ' + k + '">' + (CLASSES[k].sym || '·') + '</i>' + CLASSES[k].ar + '</span>' +
+          '<span class="cnt">' + cb + '</span></div>';
+      });
+      html += '</div><div class="muted" style="text-align:center;margin-top:6px">' + r.n + ' نقلة · كل نقلة في اللستة تحت عليها رمزها</div>';
+    } else {
+      html += '<p class="muted">التحليل وقف قبل ما يخلص.</p>';
+    }
+    if (r.stopped) html += '<p class="hint">التحليل وقف قبل الآخر.</p>';
+    head.innerHTML = html;
     out.appendChild(head);
+    if (rev) {
+      try { drawGraph(head.querySelector('#evalGraph'), rev.evals); } catch (e) {}
+      V.setEvals(rev.evals);
+      V.annotate(rev.cls);
+    }
 
     if (V) { for (var z = 0; z < r.flags.length; z++) V.flag(r.flags[z].ply); }
 
-    var shown = r.flags.slice(0, 5);
-    if (!shown.length) {
+    var shown = r.flags.slice(0, 3);
+    if (shown.length) {
+      var ttl = document.createElement('div');
+      ttl.className = 'card';
+      ttl.innerHTML = '<h2 style="margin:0">أكبر غلطاتك</h2>';
+      out.appendChild(ttl);
+      shown.forEach(function (f, i) { out.appendChild(mistakeCard(f, r.my, i)); });
+    } else {
       var d = document.createElement('div');
       d.className = 'card';
-      d.innerHTML = '<p class="muted">مفيش أخطاء واضحة في المباراة دي. تمام.</p>';
+      d.innerHTML = '<p class="muted">مفيش غلطات واضحة في لعبك في المباراة دي. تمام.</p>';
       out.appendChild(d);
-    } else {
-      shown.forEach(function (f, i) { out.appendChild(mistakeCard(f, r.my, i)); });
     }
     if (r.best && r.best.san) out.appendChild(bestCard(r.best, r.my));
     if (r.info && r.info.url) {
@@ -735,7 +962,7 @@
       a.textContent = 'افتح المباراة على chess.com';
       out.appendChild(a);
     }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    try { V.card.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
   }
 
   $('#loadGames').onclick = loadGames;
