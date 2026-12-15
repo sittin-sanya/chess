@@ -81,9 +81,11 @@ button.small{font-size:14px; padding:8px 12px; width:auto; border-radius:10px}
 .sq.l{background:var(--light)}
 .sq.d{background:var(--dark)}
 .sq.pick{cursor:pointer}
-.sq .pc{position:relative; z-index:2; pointer-events:none; transition:transform .08s}
-.sq .pc.w{color:#fff; -webkit-text-stroke:1.6px #23282f; text-shadow:0 1px 2px rgba(0,0,0,.35)}
-.sq .pc.b{color:#1c2128; -webkit-text-stroke:1.2px #e9edf5}
+.sq .pc{position:relative; z-index:2; pointer-events:none; width:88%; height:88%; display:block; transition:transform .08s}
+.pc .s{stroke-linejoin:round; stroke-linecap:round}
+.pc.w .s{fill:#ffffff; stroke:#20242b; stroke-width:3.6}
+.pc.b .s{fill:#2b303a; stroke:#f2f5fa; stroke-width:2.4}
+.promo button .pc{width:46px; height:46px}
 .sq.sel{box-shadow:inset 0 0 0 3px var(--acc)}
 .sq.mv::after{
   content:""; position:absolute; width:26%; height:26%; border-radius:50%;
@@ -141,6 +143,33 @@ button.small{font-size:14px; padding:8px 12px; width:auto; border-radius:10px}
 .mist .lines .v.green{color:var(--good)}
 .mist .why{font-size:14px; color:var(--dim); margin-top:8px; border-top:1px solid var(--line); padding-top:8px}
 
+/* ---------- تقييم ودقة زي chess.com ---------- */
+.boardrow{direction:ltr; display:flex; gap:8px; align-items:stretch; justify-content:center; max-width:400px; margin:10px auto}
+.boardrow .board{flex:1 1 auto; width:auto; max-width:none; min-width:0}
+.evalbar{flex:0 0 15px; position:relative; border-radius:8px; overflow:hidden; background:#2b303a; border:1px solid var(--line)}
+.evalbar i{position:absolute; left:0; right:0; bottom:0; height:50%; background:#f2f5fa; transition:height .18s}
+.evalline{text-align:center; font-size:13.5px; color:var(--dim); margin-top:2px; font-variant-numeric:tabular-nums}
+.accrow{display:flex; gap:10px; margin:8px 0 10px}
+.accbox{flex:1; background:var(--card2); border:1px solid var(--line); border-radius:12px; padding:9px; text-align:center}
+.accbox.mine{border-color:var(--acc)}
+.accbox b{display:block; font-size:25px; line-height:1.15}
+.accbox small{font-size:12px; color:var(--dim)}
+.evalgraph{width:100%; display:block; border-radius:10px; border:1px solid var(--line); background:#eef1f6}
+.clsg{margin-top:10px; border-top:1px solid var(--line); padding-top:8px}
+.clsg .chd, .clsg .crow{display:grid; grid-template-columns:36px 1fr 36px; align-items:center; gap:6px}
+.clsg .chd{color:var(--dim); font-size:12px; margin-bottom:4px; text-align:center}
+.clsg .crow{padding:3px 0; font-size:14px}
+.clsg .cnt{text-align:center; font-variant-numeric:tabular-nums; font-weight:700}
+.clsg .cname{display:flex; align-items:center; gap:6px; justify-content:center}
+.mvsym{display:inline-flex; align-items:center; justify-content:center; font-style:normal; font-weight:800; font-size:10.5px; line-height:1; min-width:15px; height:15px; padding:0 3px; border-radius:4px; color:#14181f; font-family:inherit; flex:0 0 auto}
+.mvsym.brilliant{background:#26c2a3; color:#08231d}
+.mvsym.great{background:#749bbf; color:#0d1a26}
+.mvsym.best{background:#81b64c; color:#16210c}
+.mvsym.inaccuracy{background:#f7c631; color:#2a2205}
+.mvsym.mistake{background:#ffa459; color:#2a1405}
+.mvsym.blunder{background:#fa412d; color:#fff}
+.mvsym.excellent, .mvsym.good{background:var(--card); color:var(--dim)}
+
 /* ---------- train ---------- */
 .score{display:flex; gap:10px; margin-bottom:12px}
 .score > div{flex:1; background:var(--card2); border:1px solid var(--line); border-radius:12px; padding:10px; text-align:center}
@@ -177,7 +206,13 @@ button.small{font-size:14px; padding:8px 12px; width:auto; border-radius:10px}
 .navrow button:disabled{opacity:.35}
 .movelist{direction:ltr; display:grid; grid-template-columns:auto 1fr 1fr; gap:2px 4px; max-height:200px; overflow-y:auto; margin-top:10px; padding:6px; background:var(--card2); border:1px solid var(--line); border-radius:12px}
 .movelist .num{color:var(--dim); font-size:13px; padding:7px 4px; text-align:right; font-variant-numeric:tabular-nums}
-.movelist .mv{font-size:14.5px; padding:7px 8px; border-radius:8px; cursor:pointer; text-align:left; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid transparent}
+.movelist .mv{font-size:14.5px; padding:7px 8px; border-radius:8px; cursor:pointer; text-align:left; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid transparent; display:flex; align-items:center; gap:5px}
+.movelist .mv.blunder{color:#ff8b7d}
+.movelist .mv.mistake{color:#ffb98a}
+.movelist .mv.inaccuracy{color:#f7c631}
+.movelist .mv.brilliant{color:#4ee0c4}
+.movelist .mv.great{color:#9dbde0}
+.movelist .mv.best{color:#a6d472}
 .movelist .mv.flag{border-color:rgba(226,86,77,.65); color:#f3a09a}
 .movelist .mv.cur{background:var(--acc); color:#161a22; font-weight:700; border-color:var(--acc)}
 .jumphint{font-size:13px; color:var(--acc); margin-top:8px; border-top:1px solid var(--line); padding-top:8px; text-align:center; font-weight:600}
