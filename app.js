@@ -543,7 +543,8 @@
     var card = document.createElement('div');
     card.className = 'card viewer';
     card.innerHTML =
-      '<h2>المباراة كاملة</h2>' +
+      '<div class="vhead"><h2>المباراة كاملة</h2>' +
+        '<button id="vBack" class="ghost small" type="button">كل المباريات</button></div>' +
       '<div class="sideBadge ' + my + '"><span class="dot"></span>انت لعبت ' + (my === 'w' ? 'بالأبيض' : 'بالأسود') + ' — والبورد من ناحيتك</div>' +
       (info ? '<div class="vsub">ضد ' + info.opp + (info.oppRating ? ' (' + info.oppRating + ')' : '') + ' · ' + info.tc + ' · ' + info.when + '</div>' : '') +
       '<div class="boardwrap"><div class="board" id="vBoard"></div></div>' +
@@ -618,6 +619,14 @@
       paint();
     }
 
+    card.querySelector('#vBack').onclick = function () {
+      stopFlag = true;
+      V = null;
+      $('#reviewOut').innerHTML = '';
+      $('#gamesCard').hidden = false;
+      try { $('#gamesCard').scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
+    };
+
     bFirst.onclick = function () { setIdx(0); };
     bPrev.onclick = function () { setIdx(idx - 1); };
     bNext.onclick = function () { setIdx(idx + 1); };
@@ -688,6 +697,7 @@
   }
 
   function renderReview(r) {
+    if (!V) return;
     var out = $('#reviewBody') || $('#reviewOut');
     out.innerHTML = '';
     var blunders = r.flags.filter(function (f) { return f.loss >= 300; }).length;
