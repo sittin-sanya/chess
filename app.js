@@ -222,11 +222,20 @@
       return self.init().then(function () {
         return new Promise(function (resolve) {
           var last = null;
+          var done = false;
           var timer = setTimeout(function () { try { self.w.postMessage('stop'); } catch (e) {} }, movetime + 20000);
+          var killer = setTimeout(function () {
+            if (done) return;
+            done = true;
+            clearTimeout(timer);
+            self.ls = self.ls.filter(function (f) { return f !== listener; });
+            resolve({ error: 'search timeout', best: null, cp: null, mate: null, pv: [] });
+          }, movetime + 30000);
           var listener = function (line) {
             if (line.indexOf('info') === 0 && line.indexOf(' pv ') >= 0) last = line;
-            if (line.indexOf('bestmove') === 0) {
-              clearTimeout(timer);
+            if (line.indexOf('bestmove') === 0 && !done) {
+              done = true;
+              clearTimeout(timer); clearTimeout(killer);
               self.ls = self.ls.filter(function (f) { return f !== listener; });
               resolve(parseSearch(last, line));
             }
@@ -421,6 +430,16 @@
     return { t: 'مش دقيقة', c: 'm' };
   }
 
+  /* وضع انتهت فيه المباراة (مات أو تعادل) — المحرك بيسكت عليه، فبنحسبه لوحدنا */
+  function terminalEval(fen) {
+    try {
+      var g = new Chess(fen);
+      if (g.moves().length) return null;
+      if (g.in_checkmate()) return (g.turn() === 'w') ? -10000 : 10000;
+      return 0;
+    } catch (e) { return null; }
+  }
+
   async function startAnalysis(pgn, my, info) {
     stopFlag = false;
     err('');
@@ -447,8 +466,13 @@
     var evals = new Array(n + 1).fill(null);
     for (var i = 0; i <= n; i++) {
       if (stopFlag) break;
-      var res = await engine.search(pos[i], { depth: QDEPTH, movetime: QMS });
-      evals[i] = { w: A.evalWhite(res, pos[i]), res: res };
+      var term = terminalEval(pos[i]);
+      if (term !== null) {
+        evals[i] = { w: term, res: { best: null, cp: null, mate: null, pv: [] } };
+      } else {
+        var res = await engine.search(pos[i], { depth: QDEPTH, movetime: QMS });
+        evals[i] = { w: A.evalWhite(res, pos[i]), res: res };
+      }
       setStatus('بحلل النقلة ' + (i + 1) + ' من ' + (n + 1), ((i + 1) / (n + 1)) * 100, true);
     }
 
@@ -487,6 +511,7 @@
       if (stopFlag) break;
       setStatus('بدقق في أكبر ' + (t + 1) + ' غلطة…', ((t + 1) / (top.length + 1)) * 100, true);
       var f = top[t];
+      if (terminalEval(f.fenBefore) !== null || terminalEval(f.fenAfter) !== null) continue;
       var r1 = await engine.search(f.fenBefore, { depth: RDEPTH, movetime: RMS });
       var r2 = await engine.search(f.fenAfter, { depth: Math.round(RDEPTH * 0.75), movetime: Math.round(RMS * 0.6) });
       f.beforeW = A.evalWhite(r1, f.fenBefore);
@@ -519,7 +544,7 @@
     card.className = 'card viewer';
     card.innerHTML =
       '<h2>المباراة كاملة</h2>' +
-      '<div class="sideBadge ' + my + '"><span class="dot"></span>انت لعبت بـ' + sideA + ' — والبورد من ناحيتك</div>' +
+      '<div class="sideBadge ' + my + '"><span class="dot"></span>انت لعبت ' + (my === 'w' ? 'بالأبيض' : 'بالأسود') + ' — والبورد من ناحيتك</div>' +
       (info ? '<div class="vsub">ضد ' + info.opp + (info.oppRating ? ' (' + info.oppRating + ')' : '') + ' · ' + info.tc + ' · ' + info.when + '</div>' : '') +
       '<div class="boardwrap"><div class="board" id="vBoard"></div></div>' +
       '<div class="posline" id="vPos"></div>' +
